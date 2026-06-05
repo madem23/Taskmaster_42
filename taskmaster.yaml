@@ -1,0 +1,145 @@
+programs:
+  # ── TEST 1: default config ─────────────────────────────────────────────────────
+  default:
+    command: "tail -f /dev/null"
+    #process_name: program name
+    #numprocs: 1
+    #autostart: true
+    #startsecs: 1
+    #startretries: 3
+    #autorestart: unexpected
+    #exitcodes: [0]
+    #stopsignal: TERM
+    #stopwaitsecs: 10
+    #stdout_logfile: AUTO
+    #stderr_logfile: AUTO
+    #environment: no extra environment
+    #directory: inherits taskmaster's
+    #umask: inherits taskmaster's
+
+
+  # ── TEST 2: stays in STARTING state for startsecs seconds ─────────────────────
+  slowstart:
+    command: "tail -f /dev/null"
+    startsecs: 30
+    stdout_logfile: NONE
+    stderr_logfile: NONE
+
+  # ── TEST 3: outputs to log files in current directory ─────────────────────────
+  output1:
+    command: "ping localhost"
+    #command: "ping aaaa"  # Uncomment to test stderr output
+    stdout_logfile: AUTO
+    stderr_logfile: AUTO
+
+  # ── TEST 4: outputs to log files in specified directory ───────────────────────
+  output2:
+    command: "ping localhost"
+    stdout_logfile: /tmp/log/output2-stdout.log
+    stderr_logfile: /tmp/log/output2-stderr.log
+
+  # ── TEST 5: exits after 15 seconds ────────────────────────────────────────────
+  slowexit:
+    command: "/bin/sleep 15"
+    stdout_logfile: NONE
+    stderr_logfile: NONE
+
+  # ── TEST 6: many restart attempts ─────────────────────────────────────────────
+  # Goes back and forth between STARTING and BACKOFF 20 times, then stays in FATAL
+  manytries:
+    command: "/bin/ls"
+    startretries: 6
+    autorestart: never
+    stdout_logfile: NONE
+    stderr_logfile: NONE
+
+  # ── TEST 7: stays in STOPPED state until manually started ────────────────────
+  nostart:
+    command: "tail -f /dev/null"
+    autostart: false
+    startsecs: 2
+    stdout_logfile: NONE
+    stderr_logfile: NONE
+  
+  # ── TEST 8: runs multiple processes ──────────────────────────────────────────
+  manyprocs:
+    command: "tail -f /dev/null"
+    numprocs: 3
+    process_name: "manyprocs_<process_num>"
+    stdout_logfile: NONE
+    stderr_logfile: NONE
+
+  # ── TEST 9: environment variables ──────────────────────────────────────────────
+  # Process inherits VAR1=value1, VAR2=value2
+  # Output of "env" should include these variables
+  env:
+    command: env
+    stdout_logfile: AUTO
+    stderr_logfile: NONE
+    environment:
+      VAR1: value1
+      VAR2: value2
+
+  # ── TEST 10: working directory ─────────────────────────────────────────────────
+  # Output of "pwd" should be "/tmp"
+  directory:
+    command: "pwd"
+    stdout_logfile: AUTO
+    stderr_logfile: NONE
+    directory: /tmp
+  
+  # ── TEST 11: always restart ─────────────────────────────────────────────────────
+  # Process exits with code 0 then restarts regardless of expected exit codes
+  always_restart:
+    command: "/bin/sleep 4"
+    exitcodes: [0]
+    autorestart: always
+    stdout_logfile: NONE
+    stderr_logfile: NONE
+  
+  # ── TEST 12: unexpected restart ─────────────────────────────────────────────────────
+  # Process exits with code 0 then restarts only if expected exit codes do not include 0
+  unexpected_restart:
+    command: "/bin/sleep 2"
+    exitcodes: [0]
+    autorestart: unexpected
+    stdout_logfile: NONE
+    stderr_logfile: NONE
+  
+  # ── TEST 13: never restart ──────────────────────────────────────────────────────────
+  # Process exits with code 0 then does not restart regardless of expected exit codes
+  never_restart:
+    command: "/bin/sleep 2"
+    exitcodes: [-1]
+    autorestart: never
+    stdout_logfile: NONE
+    stderr_logfile: NONE
+
+  # ── TEST 14: custom stopsignal and stopwaitsecs ─────────────────────────────────────
+  # Default stopwaitsecs is 10, so this process stays in STOPPING for a shorter time
+  # Default stopsignal is TERM, this process ignores TERM and is killed after 2 seconds
+  hard_stopper:
+    command: "/bin/bash -c 'trap \"\" TERM; tail -f /dev/null'"
+    autorestart: never
+    stopwaitsecs: 2
+    stdout_logfile: NONE
+    stderr_logfile: NONE
+
+  # ── TEST 15: alternate stopsignal ───────────────────────────────────────────────
+  # Stays in STOPPING for 10 seconds
+  alternate_stopsignal:
+    command: "/bin/bash -c 'trap \"\" USR1; tail -f /dev/null'"
+    autorestart: never
+    stopsignal: USR1
+    stdout_logfile: NONE
+    stderr_logfile: NONE
+
+  # ── TEST 16: umask ─────────────────────────────────────────────────────────────
+  # Expected: files created by process have permissions 600 (umask 077)
+  # Verify: ls -la /tmp/umask_test.txt → -rw-------
+  umask_test:
+    command: "/bin/bash -c 'touch /tmp/umask_test.txt; sleep 30'"
+    autorestart: never
+    umask: "077"
+    stdout_logfile: NONE
+    stderr_logfile: NONE
